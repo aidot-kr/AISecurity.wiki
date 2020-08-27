@@ -1,4 +1,4 @@
-* 과제명: OOO 검사 불량 검출력 향상
+* 과제명: 시계열 이상탐지(OOO 불량 검측)
 1. DataSet: 
   - Labview 계측(0.0000625초 가속도 x/y/z축), 1회 96만개 데이터 생성, 1달 30~70GB
   - 3회 측정 후 불량은 별도 검사
@@ -7,4 +7,81 @@
   - 텐서플로 활용 CNN 기반 이미지(푸리에변환 그래프, 스펙토그램) 학습 모델 → 74~80%정확도, NG 샘플 판별 불가
   - 사이킷런 활용 K-최근접 이웃, 선형SVM, 의사결정나무, 랜덤포레스트, 인공신경망, 에이다부스트, 나이브베이즈 분류기 적용 
      → 63~71% 정확도, NG샘플 판별 가능
+3. 전처리 개선
+ 1) Data Scaling – Robust Scaler, Standard Scaler  활용 (Robust:  Median과 IQR 사용으로 이상치에 둔감함, Standard: 표준정규분포 사용)
+   % 사이키런의 스케일링 자료: https://mkjjo.github.io/python/2019/01/10/scaler.html
+ 2) Sub Sampling/상관성확인 – Fraud Detection Data와는 달리 Scaling  및 Sub Sampling 하여도 Class와의 상관성이 크게 달라지진 않았음 (현재 Spec 기준 분류와 Feature들이 고루 분포하고 있을 가능성이 있음) 
+ 3) 차원축소 Visualization – t-SNE, PCA, truncated SVD(특이값 분해) --> 정상/이상 데이터의 정제가 필요
+t-SNE는 perplexity를 변경하면서 시각화되는 성능을 비교할 수 있고, PCA 및  SVD는 결국 가장 잘 구분할 수 있는 고유값 2가지를 선정하므로 그 결과가 같음을 볼 수 있다.
+시각화를 통해 현재 Spec 기준의 분류방식으로 생성된 Label과 기존에 활용한 Feature들을 유지하면 모델 성능이 개선되지 않거나 특정 상황에 Overfitting 되는 경우가 생길 수 있음 
+
+4.양질의 데이터 확보를 위한 개선(Noise 제거 필요)
+ 1) 대표성을 갖는 주요 데이터 샘플링(계층적 샘플링)
+  → 현재 Feature기준 Euclidian/Cosine 거리 활용한 NG Sample 유사/반대 데이터 Sampling
+ 2) 대상선정의 적정성은 실험계획법으로 실제 실험(가능하다면) 또는 도메인전문가의 추정으로 24개 피처 선택 및 라벨링
+  → PCA 등의 차원축소기법 또는 Clustering 기법 활용한 주요 피처 선택 및 라벨링 – 도메인 전문가와 Cross Validation
+ 3) 최소 수분의 라벨링 후 imbalanced Data 문제 해결을 위한 알고리즘적 접근시도
+    - Singh, Naman D., and Abhinav Dhall. "Clustering and learning from imbalanced data." arXiv preprint arXiv:1811.00972 (2018).
+    - 불균형 데이터에 대한 다양한 Oversampling 기법 및 kNN 클러스터링 기반 Oversampling 비교하여 kNN 클러스터링 기반 Oversampling이 불균형문제에서 효과적임을 나타냄
+    - Krawczyk, Bartosz. "Learning from imbalanced data: open challenges and future directions." Progress in Artificial Intelligence 5.4 (2016): 221-232.
+    - 불균형 데이터 학습에대한 연구내용 및 해결과제에 대한 정리 문서
+     https://datascienceschool.net/view-notebook/c1a8dad913f74811ae8eef5d3bedc0c3/
+     : 사이킷런에서 제공하는 비대칭 데이터 처리를 위한 다양한 기법 및 특징에 대한 정리
+
+5. Imbalanced Data 이상탐지 연구
+ 1) SMOTE(Synthetic Minority Over-sampling Technique)
+  → Kaggle 자료 및 국내외 인터넷 참고 자료
+
+ 2) SMT-ENN, ADASYN, Cluster Based Oversampling 등 Oversampling 기반 알고리즘 성능 및 코드 자료 확보
+  → 논문: Clustering and Learning from Imbalanced Data  https://arxiv.org/pdf/1811.00972.pdf
+   → 코드(웹자료): https://datascienceschool.net/view-notebook/c1a8dad913f74811ae8eef5d3bedc0c3/
+
+ 3) 불균형 데이터 연구 동향
+   -Krawczyk, Bartosz. "Learning from imbalanced data: open challenges and future directions." Progress in Artificial Intelligence 5.4 (2016): 221-232.
+   - 표준 머신 러닝 알고리즘은 보통 데이터 Class 간의 개체수가 대략적으로 비슷하다고 가정하나 실제 문제에서는 데이터를 대표하는 일부 클래스 존재함
+   -  특정 상황에서 방법론의 효과성보다는 아직 미해결된 불균형 데이터 관련 7가지 영역에 대해 소개
+   - 7가지 주요 영역: ①이진분류, ②멀티클래스 불균형, ③다중 레이블(하나의 개체가 다수의 레이블을 가짐)/다중 인스턴스(하나의 레이블로 작업하지만 다수의 레이블을 내포함) ④불균형 시나리오에서의 회귀⑤불균형 데이터의 반지도/비지도 학습⑥불균형성을 지닌 데이터 수집 체계에서의 학습⑦불균형 빅데이터
+
+ 4) 이진 불균형 분류 – 양품/불량, 정상/비정상, 양성/음성 등 클래스 관계는 잘 정의되어 있으나 두 집단간 심한 불균형
+   - 데이터 비율만으로 모델의 성능이 좌우되진 않음 (클래스의 표현과 분포가 잘 정의된 경우 성능이 우수하게 나오기도 함) 
+   - Napierala와Stefanowski는 소수 데이터를 (Safe, Borderline: Rare, Outlier)로 구분하여 할당하는 것이 분류기 성능을 올리는 것에 유용하며 특히, Borderline 데이터세트인 경우 RBF커널 및 SVM 분류기가 잘 작동함 (아래는 소수 데이터셋의 예시)
+   *Borderline: 겹치는 영역 중 Decision Boundary 근처로 소수 데이터가 존재,
+   *Rare: 다수에 포함된 영역 안에서 고립된 2~3개의 클래스를 형성함
+   *Outlier: 학습에서 제외시켜야하는 이상치
+
+  - 소수 데이터 특성을 고려하지 않고 우선 Oversampling하여 아이디어를 얻고, 중요한 소수 데이터를 고려한 샘플링 설계
+  - 데이터셋 내 노이즈와 이상치를 구분하기위한 연구 필요
+  - 소수 개체 유형 식별은 k-최근접 이웃(k=5) 또는 커널기법(변환)이 주로 사용되지만 데이터의 Uniform 분포를 가정하고 있음에 주의
+  - 사기 탐지나 화학정보학 분야는 0.1~0.02%까지의 극단적인 불균형 문제를 고려하는데 단순 무작위 추출이나 소수 데이터의 보완 없는 SMOTE 전처리는 분류성능 저하를 야기시킬 수 있음
+  - 소수 클래스를 강화하고, 잠재 클래스에 대한 예측/구조화를 통한 접근이 필요
+  - 랜덤포레스트 등 앙상블 학습 기법이 불균형 데이터를 다루는 가장 보편적인 접근이지만 데이터의 불균형성의 원인과 모델의 성능이 좋아지는 현상에 대한 디테일한 이해가 필요함. 특히, 투표(voting) 기반의 앙상블 테크닉은 불균형 데이터를 랜덤처리 한 경우 Base 분류기는 소수의 사례로 분류되는 것이 더 적도록 학습되는 것이 합리적이기 때문에 적절성에 대해 잘 고려해봐야 함
+
+  5) 불균형 데이터의 반지도/비지도 학습 – 반지도학습(semi-supervised) 클러스터링에서 주로 나타나는데 데이터 그룹의 기본적인 클러스터 크기가 다르면 클러스터링 성능이 떨어짐(알고리즘 내 중심점 기반 균일성 효과 때문)
+   - 불균형 데이터의 반지고/비지도하습 방법 개발에는 실제 데이터 세트에서 왜곡된 분포를 잘 반영할 수 있는지 측정 가능한 새로운 지표/지수가 제안되어야 함
+  - 밀도 중심의 이웃 탐색 또는 특정 클러스터 내부 유사도 측정등이 고려되고 있음
+  - 소수 데이터셋에 대해서만 클러스터링 적용하는 방법
+
+u  Haixiang, Guo, et al. "Learning from class-imbalanced data: Review of methods and applications." Expert Systems with Applications 73 (2017): 220-239.
+ - 524회 인용
+- 2006년부터 출간된 500개의 논문에 대해 불균형 학습에서 소수 클래스에 해당하는 이벤트를 감지하는 방식의 전처리, 분류알고리즘, 모델링, 평가 등 리뷰
+- 전처리
+  - 리샘플링(Resampling): Undersampling, Oversampling, Hybrid-Sampling 기법 존재, 동일한 비율을 만들기보다 적정 수준의 비율을 만드는 정도로 사용됨
+   : 새로운 기법을 리샘플링에 사용할 때는 클러스터링 기반, 거리기반, 진화알고리즘 기반이 사용됨
+    : 리샘플링에 관한 특별한 발견
+      ①수백개의 소수 데이터셋이 있으면 Undesampling이 효율적이고 효과도 더 좋음
+    ②12개 이하의 소수 데이터만 있으면 Oversamping 방법 중 SMOTE 가 제일 나음 
+     ③데이터셋이 너무 크면 Undersampling 후에 SMOTE 이 대안으로 제시됨 
+     ④ SMOTE가 Outlier  감지에 약간 더 우수함
+ - 알고리즘, 모델링 등의 내용은 Sampling 단계 이후 리뷰하여 추가하겠음 
+
+ 6) Oversampling 성능 비교
+
+u  Singh, Naman D., and Abhinav Dhall. "Clustering and learning from imbalanced data." arXiv preprint arXiv:1811.00972 (2018).
+ - 3회 인용
+- Data set 구성 -  1~4: MNIST 손글씨 데이터 셋 Pair (7,5), (9,8), (6,2), (1,4) /5: SPI 프로젝트라 불리는 정신학 데이터셋 / 6: 보험사기 데이터셋
+- Precision: True 예측 중 True 비율 / Recall: 실제 True 중 모델이 예측한 True 비율 / Accuracy: 정답률 (True, False 모두 고려) / F-score: Precision과 Recall의 조화평균 / G-Mean: Precision과 Recall의 기하평균(Precision 과 Recall의 차이가 많이 날 때 사용)
+- Clustering 기반성능이 대체로 좋음
+Oversampling 기법 실습: Imbalanced(원본), SMOTE, CBOS, ADASYN 에 대해 Sampling에 따른 머신러닝기반 Classifier 성능 비교 
+지표: NG Sample 구분, PASS  예측 정확도 (진행중)
+
 
