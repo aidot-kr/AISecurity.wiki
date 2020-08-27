@@ -1,13 +1,13 @@
 * 과제명: 시계열 이상탐지(OOO 불량 검측)
-1. DataSet: 
+# 1. DataSet: 
   - Labview 계측(0.0000625초 가속도 x/y/z축), 1회 96만개 데이터 생성, 1달 30~70GB
   - 3회 측정 후 불량은 별도 검사
   - NG샘플 활용(고장을 낸 제품의 측정데이터)
-2. 기존시도
+# 2. 기존시도
   - 텐서플로 활용 CNN 기반 이미지(푸리에변환 그래프, 스펙토그램) 학습 모델 → 74~80%정확도, NG 샘플 판별 불가
   - 사이킷런 활용 K-최근접 이웃, 선형SVM, 의사결정나무, 랜덤포레스트, 인공신경망, 에이다부스트, 나이브베이즈 분류기 적용 
      → 63~71% 정확도, NG샘플 판별 가능
-3. 전처리 개선
+# 3. 전처리 개선
  1) Data Scaling – Robust Scaler, Standard Scaler  활용 (Robust:  Median과 IQR 사용으로 이상치에 둔감함, Standard: 표준정규분포 사용)
    % 사이키런의 스케일링 자료: https://mkjjo.github.io/python/2019/01/10/scaler.html
  2) Sub Sampling/상관성확인 – Fraud Detection Data와는 달리 Scaling  및 Sub Sampling 하여도 Class와의 상관성이 크게 달라지진 않았음 (현재 Spec 기준 분류와 Feature들이 고루 분포하고 있을 가능성이 있음) 
@@ -15,7 +15,7 @@
 t-SNE는 perplexity를 변경하면서 시각화되는 성능을 비교할 수 있고, PCA 및  SVD는 결국 가장 잘 구분할 수 있는 고유값 2가지를 선정하므로 그 결과가 같음을 볼 수 있다.
 시각화를 통해 현재 Spec 기준의 분류방식으로 생성된 Label과 기존에 활용한 Feature들을 유지하면 모델 성능이 개선되지 않거나 특정 상황에 Overfitting 되는 경우가 생길 수 있음 
 
-4.양질의 데이터 확보를 위한 개선(Noise 제거 필요)
+# 4.양질의 데이터 확보를 위한 개선(Noise 제거 필요)
  1) 대표성을 갖는 주요 데이터 샘플링(계층적 샘플링)
   → 현재 Feature기준 Euclidian/Cosine 거리 활용한 NG Sample 유사/반대 데이터 Sampling
  2) 대상선정의 적정성은 실험계획법으로 실제 실험(가능하다면) 또는 도메인전문가의 추정으로 24개 피처 선택 및 라벨링
@@ -28,7 +28,7 @@ t-SNE는 perplexity를 변경하면서 시각화되는 성능을 비교할 수 �
      https://datascienceschool.net/view-notebook/c1a8dad913f74811ae8eef5d3bedc0c3/
      : 사이킷런에서 제공하는 비대칭 데이터 처리를 위한 다양한 기법 및 특징에 대한 정리
 
-5. Imbalanced Data 이상탐지 연구
+# 5. Imbalanced Data 이상탐지 연구
  1) SMOTE(Synthetic Minority Over-sampling Technique)
   → Kaggle 자료 및 국내외 인터넷 참고 자료
 
@@ -83,5 +83,69 @@ u  Singh, Naman D., and Abhinav Dhall. "Clustering and learning from imbalanced 
 - Clustering 기반성능이 대체로 좋음
 Oversampling 기법 실습: Imbalanced(원본), SMOTE, CBOS, ADASYN 에 대해 Sampling에 따른 머신러닝기반 Classifier 성능 비교 
 지표: NG Sample 구분, PASS  예측 정확도 (진행중)
+
+#7. 양질의 데이터 확보를 위한 Pass/Fail EDA 진행
+ - 일부 임계치 재조정하여 Pass/Fail 기준 재확인
+ - 전체 데이터셋 기준 통계적 분석 수행
+ - 각 임계치에 대한 통계적 유의미성 확인
+ - 각 임계치별 t-test 및 PASS/FAIL의 구분 가능한 특징이 있는지 확인
+ - Upper/Under IQR 초과 이상치 제거 후 데이터 변화 및 통계 분석 수행
+ - 데이터 분포 재확인
+ - 임계치 분류현황 재확인
+ - 임계치 조정, 학습을 위한 NG Label 180건 기준,  파생변수 근거 등에 대해 전문가와 미팅 
+
+#9. 양질의 데이터 확보를 위한 패턴 추출작업 (Window Size, 파형분석 방식 결정)
+ 1) 파형 분석을 통한 이상치 데이터 추가 확보 방안 검토 https://figureking.tistory.com/54
+  - FFT(Fast Fourier Transform): 삼각함수(사인,코사인)의 주기를 이용해 반복되는 계산을 생략하는 방식
+    유한 수의 주요 주파수 구성요소 분석이 유용
+  - PSD(Power Spectral Density): 임의의 진동 신호 특화화에 사용
+  - 시간데이터를 특정 frame으로 구간을 나누고 이에 대한  FFT 변환값 사용 (37ms 기준 겹치는 구간 없이 사용시 이상 신호 1건당 133개의 파형데이터 확보 가능 → 전체 불량 데이터에서 600개 이상)  
+  - 추후 Window 함수 적용 검토 (Sample들의 시작과 끝을 0으로 수렴시켜 정규화 시킴)
+ 2) 다양한 변환 기법 적용 후, 특정 구간 내 패턴 유사도 사용
+  - 진동 변환 기법 추가 확보 필요
+  - FFT 및 PSD 적용 시 육안 구분 가능한 특이 패턴 일부 확보
+  - 현재 데이터 대비 5~ 10배 데이터 추가 예상
+  - 패턴 유사도 기법 예시 (https://cs.kangwon.ac.kr/~ysmoon/courses/2017_2/dm/P-09.pdf) Euclidean Distance, DTW
+  - FFT 변환의 경우 패턴 구분을 위한 적정 길이는 FFT size 600기준 15가 적정
+ 3) 실 데이터 적용결과
+  - 파형 분석을 통한 이상치 데이터 추가 확보 방안 검토
+  - 이상치 및 대표 양품 데이터 파형 추출 및 Window 함수 적용하여 비교
+  - 상관성 분석 방법론 검토
+    식별 패턴 구간에 대해 유클리드 거리, DTW, 심전도 방식 적용 후 유사도 측정이 가장 잘 되는 방식 선정
+  - 이상치 5개 (MES 포함 11개)에 대한 상관성 분석 보고서
+ 4) 파형 데이터 가공 및 계층적 Sampling을 위한 전처리 코드 작성 (진행중)
+  - Framing 적정 구간 선정  
+  - Input size(Framing 크기)가 FFT size보다 작으면 Warning 뜨며 해상력이 좋지 못함
+  - Framing 처리된 데이터는 FFT 변환을 통해 거의 유사한 형태로 구분됨
+  - 디지털 신호는 나이키스트 이론에 의해 그 현상의 최대 주파수의 2배 초과 되도록 샘플링을 하면 원 신호를 그대로 복원 가능하고 총 80000개의 데이터셋을 가지므로, 640개씩 구간 구분(75ms)
+  - 다른 변환 알고리즘 확보 (진행중) -->힐버트 변환을 통한 Envelope 추출
+ 5) .파형 분석을 통한 패턴 도출
+  1) time series k-means  https://tslearn.readthedocs.io/en/stable/auto_examples/clustering/plot_kmeans.html#sphx-glr-auto-examples-clustering-plot-kmeans-py
+  2) LSTM  https://www.kaggle.com/amirrezaeian/time-series-data-analysis-using-lstm-tutorial
+     Tutorial 진행 (데이터 입력 형식 및 적용방법 익히기) 완료
+- Tensorflow 2.0 버전으로 업그레이드 되며 예제 코드 중 일부 수정 필요
+- Feature: 유효전력, 무효전력,  전류 및 용도별 사용량 등 7개
+- Tensorflow의 Sequential 모델 활용하여 가정 전력 사용 예측 수행
+- 사전 데이터 탐색 과정을 통해 시간단위로 데이터 재정렬 
+- Y: 1시간 뒤의 총 전력 사용량, 학습데이터 1년(8,760), 검증 데이터 3년
+- 70개의 메모리셀을 가지며 입력속성 7개 출력 1개로 구성됨
+- 모델 학습 그래프
+ 6)파형 데이터 정규화를 위한 방안 검토 - 노이즈 제거
+   - AutoEncoder 이상치 제거 https://data-newbie.tistory.com/161
+    i.         Tutorial(기본 사용법 익히기) 
+     .펄프-제지 공장의 설비 정지 데이터로 5%의 정지 데이터를 예측하기 위해 정상 데이터를 활용한 오토인코더 학습 수행
+     .코드 개발자에게 데이터셋 요청하여 기본 데이터 확보 (시점: 18,398,  Feature: 59개)
+     .학습그래프 및 성능
+     .68개의 과검과 14개의 미검 존재하며 정확도 측면에서는 높은 값을 나타낼 수 있으나, 현업에서 사용하기에 어려운 수준
+   - Kaggle의 유사 전처리 참조 https://www.kaggle.com/c/ashrae-energy-prediction/notebooks
+
+
+
+
+
+
+
+
+
 
 
