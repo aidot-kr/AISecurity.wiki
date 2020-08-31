@@ -149,18 +149,19 @@ Oversampling 기법 실습: Imbalanced(원본), SMOTE, CBOS, ADASYN 에 대해 S
 
     - 시계열 클러스터링 성능 지표 추출 
        (https://wiki.smu.edu.sg/18191isss608g1/img_auth.php/f/fd/Time_Series_Clustering_A_Decade_Review.pdf)
-     가) 정성지표
-         i. 시계열 중심 파형 시각화 및 시각적 유사도 / 차이 비교
-     나) 정량지표
-         현재 False Positive Rate 및 Elbow Method 사용하여 적정 k 판단 코드 Run 중 
-           (k 범위: 1~33, Elbow Method 및 False Positive Rate 기록)
-         i. False Positive Rate
-          - 클러스터 분류 중 NG 샘플과 같은 클러스터의 정상 파형 개수 / 전체 정상 파형 개수
-         ii. CSM(Cluster Similarity Measure): 유클리드 거리, Mokowiski거리(제곱근이 아닌 q제곱근 유클리드 거리), DTW점수 등 클러스터 중심에서 각종 거리 지표 활용한 유사도 측정
-→ 각종 거리 지표는 k-means에서 클러스터 최적화시에 metric이라는 항목으로 충분히 넓은 거리를 유지하고 있는지
-         iii. Elbow Method using Inertia
-          iv. FM(Fowlkes and Mallow index): 정밀도와 재현율의 기하평균으로 계산됨.G-measure, G-Mean이라고도 쓰이며 주로 많이 사용되는 F-score는 정밀도와 재현율의 조화평균임
-           v. Jaccard Index, Jaccard Distance: 집합론적인 측면에서 유사도와 차이를 측정할 수 있는 지수
+
+>      가) 정성지표
+>          i. 시계열 중심 파형 시각화 및 시각적 유사도 / 차이 비교
+>      `나) 정량지표`
+>          `현재 False Positive Rate 및 Elbow Method 사용하여 적정 k 판단 코드 Run 중 `
+>            `(k 범위: 1~33, Elbow Method 및 False Positive Rate 기록)`
+>          `i. False Positive Rate`
+>           `- 클러스터 분류 중 NG 샘플과 같은 클러스터의 정상 파형 개수 / 전체 정상 파형 개수`
+>          `ii. CSM(Cluster Similarity Measure): 유클리드 거리, Mokowiski거리(제곱근이 아닌 q제곱근 유클리드 거리), DTW점수 등 클러스터 중심에서 각종 거리 지표 활용한 유사도 측정`
+> `→ 각종 거리 지표는 k-means에서 클러스터 최적화시에 metric이라는 항목으로 충분히 넓은 거리를 유지하고 있는지`
+>          `iii. Elbow Method using Inertia`
+>           `iv. FM(Fowlkes and Mallow index): 정밀도와 재현율의 기하평균으로 계산됨.G-measure, G-Mean이라고도 쓰이며 주로 많이 사용되는 F-score는 정밀도와 재현율의 조화평균임`
+>            `v. Jaccard Index, Jaccard Distance: 집합론적인 측면에서 유사도와 차이를 측정할 수 있는 지수`
   2) 모델 최적화
     1번 성능지표 기준으로 TimeSeriesKMeans의 하이퍼파라미터 최적화
     1번의 성능지표 향상을 목적으로 모델간 성능비교(DBA, Soft-DTW)
@@ -180,12 +181,12 @@ Oversampling 기법 실습: Imbalanced(원본), SMOTE, CBOS, ADASYN 에 대해 S
 
   A. 정성적으로 시각화하여 클러스터링이 잘 되었는지 확인하는 방법이 있음
   B. 시계열 클러스터링의 정량적 성능 판단을 위해 두가지 지표를 사용
-> >     i. Inertia: 각 데이터들에서 가장 가까운 클러스터 중심까지의 거리의 합 → 작을수록 클러스터링이 잘 되었다고 판단
-> >        ① 패키지에서 제공하여 특별히 수식등 작성 필요 없음
-> >        ② 적정 k를 구하기 위한 Elbow Method 지표로 사용
-> >     ii. False Positive Rate: 이상파형과 함께 분류된 정상파형을 False Positive로 정의 → 작을수록 클러스터링이 잘 되었다고 판단
-> >         ① 정답지가 존재하므로 가장 객관적인 지표가 될 수 있음
-> >         ② 현업과 의사소통시 지금 시스템과 비교를 하기 쉬움
+ >     i. Inertia: 각 데이터들에서 가장 가까운 클러스터 중심까지의 거리의 합 → 작을수록 클러스터링이 잘 되었다고 판단
+ >        ① 패키지에서 제공하여 특별히 수식등 작성 필요 없음
+ >        ② 적정 k를 구하기 위한 Elbow Method 지표로 사용
+ >     ii. False Positive Rate: 이상파형과 함께 분류된 정상파형을 False Positive로 정의 → 작을수록 클러스터링이 잘 되었다고 판단
+ >         ① 정답지가 존재하므로 가장 객관적인 지표가 될 수 있음
+ >         ② 현업과 의사소통시 지금 시스템과 비교를 하기 쉬움
   C. K 개수 최적화
      i. Inertia 및 False Positive Rate 활용한 Elbow Method 그래프 비교
      ii. 300포인트를 갖는 시계열로 Inertia 값이 커 Y축을 Log변환하여 나타냄
