@@ -16,7 +16,7 @@
 t-SNE는 perplexity를 변경하면서 시각화되는 성능을 비교할 수 있고, PCA 및  SVD는 결국 가장 잘 구분할 수 있는 고유값 2가지를 선정하므로 그 결과가 같음을 볼 수 있다.
 시각화를 통해 현재 Spec 기준의 분류방식으로 생성된 Label과 기존에 활용한 Feature들을 유지하면 모델 성능이 개선되지 않거나 특정 상황에 Overfitting 되는 경우가 생길 수 있음 
 
-# 4.양질의 데이터 확보를 위한 개선(Noise 제거 필요)
+## 개선방법2. 양질의 데이터 확보를 위한 Noise 제거
  1) 대표성을 갖는 주요 데이터 샘플링(계층적 샘플링)
   → 현재 Feature기준 Euclidian/Cosine 거리 활용한 NG Sample 유사/반대 데이터 Sampling
  2) 대상선정의 적정성은 실험계획법으로 실제 실험(가능하다면) 또는 도메인전문가의 추정으로 24개 피처 선택 및 라벨링
@@ -29,7 +29,7 @@ t-SNE는 perplexity를 변경하면서 시각화되는 성능을 비교할 수 �
      https://datascienceschool.net/view-notebook/c1a8dad913f74811ae8eef5d3bedc0c3/
      : 사이킷런에서 제공하는 비대칭 데이터 처리를 위한 다양한 기법 및 특징에 대한 정리
 
-# 5. Imbalanced Data 이상탐지 연구
+## 개선방법3. Imbalanced Data 이상탐지 연구 추가
  1) SMOTE(Synthetic Minority Over-sampling Technique)
   → Kaggle 자료 및 국내외 인터넷 참고 자료
 
@@ -85,7 +85,7 @@ u  Singh, Naman D., and Abhinav Dhall. "Clustering and learning from imbalanced 
 Oversampling 기법 실습: Imbalanced(원본), SMOTE, CBOS, ADASYN 에 대해 Sampling에 따른 머신러닝기반 Classifier 성능 비교 
 지표: NG Sample 구분, PASS  예측 정확도 (진행중)
 
-#7. 양질의 데이터 확보를 위한 Pass/Fail EDA 진행
+## 개선방법4. 양질의 데이터 확보를 위한 EDA 진행(Pass/Fail)
  - 일부 임계치 재조정하여 Pass/Fail 기준 재확인
  - 전체 데이터셋 기준 통계적 분석 수행
  - 각 임계치에 대한 통계적 유의미성 확인
@@ -95,7 +95,7 @@ Oversampling 기법 실습: Imbalanced(원본), SMOTE, CBOS, ADASYN 에 대해 S
  - 임계치 분류현황 재확인
  - 임계치 조정, 학습을 위한 NG Label 180건 기준,  파생변수 근거 등에 대해 전문가와 미팅 
 
-#9. 양질의 데이터 확보를 위한 패턴 추출작업 (Window Size, 파형분석 방식 결정)
+## 개선방법5. 양질의 데이터 확보를 위한 패턴 추출작업 (Window Size, 파형분석 방식 결정)
  1) 파형 분석을 통한 이상치 데이터 추가 확보 방안 검토 https://figureking.tistory.com/54
   - FFT(Fast Fourier Transform): 삼각함수(사인,코사인)의 주기를 이용해 반복되는 계산을 생략하는 방식
     유한 수의 주요 주파수 구성요소 분석이 유용
@@ -140,7 +140,33 @@ Oversampling 기법 실습: Imbalanced(원본), SMOTE, CBOS, ADASYN 에 대해 S
      .68개의 과검과 14개의 미검 존재하며 정확도 측면에서는 높은 값을 나타낼 수 있으나, 현업에서 사용하기에 어려운 수준
    - Kaggle의 유사 전처리 참조 https://www.kaggle.com/c/ashrae-energy-prediction/notebooks
 
+## 개선방법6. 동적패턴 기반의 시계열 클러스터링 --> 이상/정상 그룹으로 필터링 처리 목적
+  - 목적: 파형 데이터 전처리, 패턴식별(정상/모호1, 모호2, 모호3 등/비정상)
+  - 현재 참고 소스 https://tslearn.readthedocs.io/en/stable/auto_examples/clustering/plot_kmeans.html#sphx-glr-auto-examples-clustering-plot-kmeans-py
+  - 현 도메인 적용시 고려사항
+  1) 시계열 클러스터링 성능지표 추출 - 기존 K-means의 elbow method, dunn index, 실루엣 점수 등 사용가능성 체크
+     베이스라인 성능확보 후 전처리 최적화 - TimeSeriesScalerMeanVariance, TimeSeriesResampler 활용
 
+    - 시계열 클러스터링 성능 지표 추출 
+       (https://wiki.smu.edu.sg/18191isss608g1/img_auth.php/f/fd/Time_Series_Clustering_A_Decade_Review.pdf)
+     가) 정성지표
+         i. 시계열 중심 파형 시각화 및 시각적 유사도 / 차이 비교
+     나) 정량지표
+         현재 False Positive Rate 및 Elbow Method 사용하여 적정 k 판단 코드 Run 중 
+           (k 범위: 1~33, Elbow Method 및 False Positive Rate 기록)
+         i. False Positive Rate
+          - 클러스터 분류 중 NG 샘플과 같은 클러스터의 정상 파형 개수 / 전체 정상 파형 개수
+         ii. CSM(Cluster Similarity Measure): 유클리드 거리, Mokowiski거리(제곱근이 아닌 q제곱근 유클리드 거리), DTW점수 등 클러스터 중심에서 각종 거리 지표 활용한 유사도 측정
+→ 각종 거리 지표는 k-means에서 클러스터 최적화시에 metric이라는 항목으로 충분히 넓은 거리를 유지하고 있는지
+         iii. Elbow Method using Inertia
+          iv. FM(Fowlkes and Mallow index): 정밀도와 재현율의 기하평균으로 계산됨.G-measure, G-Mean이라고도 쓰이며 주로 많이 사용되는 F-score는 정밀도와 재현율의 조화평균임
+           v. Jaccard Index, Jaccard Distance: 집합론적인 측면에서 유사도와 차이를 측정할 수 있는 지수
+  2) 모델 최적화
+    1번 성능지표 기준으로 TimeSeriesKMeans의 하이퍼파라미터 최적화
+    1번의 성능지표 향상을 목적으로 모델간 성능비교(DBA, Soft-DTW)
+  3) 클러스터링 결과 확인 
+   - 불량데이터 비교(클러스터링 그룹별 불량 식별 가능성 확인) 
+   - 현업과 함께 그래프 분석(Insight 제공 가능여부 확인)   
 
 
 
