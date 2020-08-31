@@ -169,7 +169,7 @@ Oversampling 기법 실습: Imbalanced(원본), SMOTE, CBOS, ADASYN 에 대해 S
    - 불량데이터 비교(클러스터링 그룹별 불량 식별 가능성 확인) 
    - 현업과 함께 그래프 분석(Insight 제공 가능여부 확인)   
 
-## 개선방법6. 실험결과
+## 개선방법6. 실험결과 1차
 
 1) 파형 데이터 전처리 수행 (불량과 정상의 특징을 가장 잘 나타내는 형태로 변환)
 
@@ -192,10 +192,28 @@ Oversampling 기법 실습: Imbalanced(원본), SMOTE, CBOS, ADASYN 에 대해 S
      ii. 300포인트를 갖는 시계열로 Inertia 값이 커 Y축을 Log변환하여 나타냄
      iii. 일반적인 성능은 k = 6부터 큰 차이는 없을것으로 보이나 False Positive를 최소화하기 위해서는 k =11도 고려할만 함
 
+## 개선방법7. 베이스 모델 확보 후 개선 진행
+  1. 양질의 학습데이터 확보(1차완료) --> k-means 클러스터링 활용
+  2. 모델을 통한 이상탐지 
+      Autoencoder 활용한 기본 모델 생성
+      1) 모델 구축에 활용한 예제: 텐서플로 코어 튜토리얼 (https://www.tensorflow.org/tutorials/generative/autoencoder)
+      2) 1번, 4번 클러스터 데이터만 활용 (정상데이터 166개, 모호데이터 22개, 이상데이터 3개)
 
+> 실험결과
+> -전체 검증 데이터셋에대해 87%의 정확도를 가지나 모든 불량을 탐지해냄
+> -불량 데이터의 Loss 값: [0.05914162, 0.03019748, 0.03311176] 으로 Threshold 0.03으로 설정하면 기존의 정상 제품을 대부분 정상처리하면서 NG 데이터를 분류하는 Base Model로 활용 가능
+> 추후 진행 내용
+> 1) 학습 / 검증 데이터셋의 조합 바꿔가며 Autoencoder 학습/검증
+> 2) 전체 데이터셋으로 검증
+> 3) 불량 판단을 최대화하며 정상데이터를 최대한 보존할 수 있는 Threshold 탐색
 
-
-
+## 개선방법8. 베이스 모델 개선
+  1) 학습데이터 라벨링 후 검증 등(아래 외 다양한 데이터 검증 검토)
+   - 방법: 크로스 테이블 체크: https://bcho.tistory.com/1203
+  2) Testset을 통한 Autoencoder 검증
+  3) Autoencoder 개선 리서치: 
+   - LSTM Autoencode 적용검토: https://towardsdatascience.com/lstm-autoencoder-for-anomaly-detection-e1f4f2ee7ccf
+    
 
 
 
