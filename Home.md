@@ -1,4 +1,4 @@
-* 과제명: 시계열 이상탐지(OOO 불량 검측)
+* 과제명: 시계열 이상탐지(OOO 불량 검측), 2020.08
 # 1. DataSet: 
   - Labview 계측(0.0000625초 가속도 x/y/z축), 1회 96만개 데이터 생성, 1달 30~70GB
   - 3회 측정 후 불량은 별도 검사
@@ -7,7 +7,8 @@
   - 텐서플로 활용 CNN 기반 이미지(푸리에변환 그래프, 스펙토그램) 학습 모델 → 74~80%정확도, NG 샘플 판별 불가
   - 사이킷런 활용 K-최근접 이웃, 선형SVM, 의사결정나무, 랜덤포레스트, 인공신경망, 에이다부스트, 나이브베이즈 분류기 적용 
      → 63~71% 정확도, NG샘플 판별 가능
-# 3. 전처리 개선
+# 문제점1) Imbalanced Data 및 다수의 노이즈 포함된 시계열 
+ ## 개선방법1. 전처리를 통한 데이터 정제
  1) Data Scaling – Robust Scaler, Standard Scaler  활용 (Robust:  Median과 IQR 사용으로 이상치에 둔감함, Standard: 표준정규분포 사용)
    % 사이키런의 스케일링 자료: https://mkjjo.github.io/python/2019/01/10/scaler.html
  2) Sub Sampling/상관성확인 – Fraud Detection Data와는 달리 Scaling  및 Sub Sampling 하여도 Class와의 상관성이 크게 달라지진 않았음 (현재 Spec 기준 분류와 Feature들이 고루 분포하고 있을 가능성이 있음) 
